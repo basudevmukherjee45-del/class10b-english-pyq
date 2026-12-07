@@ -74,14 +74,21 @@ onAuthStateChanged(auth,async user=>{
  const p=await getDoc(doc(db,"users",user.uid));
  if(!p.exists()){await signOut(auth);$("loginMsg").textContent="This account has not been provisioned yet.";show("login");return}
  profile={uid:user.uid,...p.data()};$("welcome").textContent=`${profile.name} · Roll ${profile.rollNo??"Admin"}`;$("role").textContent=profile.role==="admin"?"Administrator":"Student";
- show("studentView",profile.role==="student");show("adminView",profile.role==="admin");
+const hasStudentAccess =
+  profile.role === "student" || profile.admissionNo === "1566";
+
+show("studentView", hasStudentAccess);
+show("adminView", profile.role === "admin");
+
+if (hasStudentAccess) renderStudent();
+if (profile.role === "admin") renderAdmin();
  if(profile.role==="student")renderStudent();
  if(profile.role==="admin")renderAdmin();
 });
 function renderStudent(){
  const ref=doc(db,"users",profile.uid);
  stopStudents=onSnapshot(ref,snap=>{const data=snap.data()||{},records=data.records||{};let scores=[];
- $("myRows").innerHTML=assignments.map((a,i)=>{const r=records[String(i)]||{};if(i>=4&&Number.isFinite(Number(r.marks)))scores.push(Number(r.marks));
+ $("myRows").innerHTML=assignments.map((a,i)=>{const r=records[String(i)]||{};if((i===0 || i===1 || i>=4) &&    r.marks!==null && r.marks!==undefined && r.marks!=="" &&    Number.isFinite(Number(r.marks))) {   scores.push(Number(r.marks)); }
  return `<tr><td>${a}</td><td><input type="number" min="0" max="80" step="1" id="m${i}" value="${r.marks??""}" style="width:90px"></td><td><select id="c${i}"><option value="">Not selected</option>${students.map(s=>`<option value="${s[0]}" ${Number(r.checkedBy)===s[0]?"selected":""}>${s[0]} · ${esc(s[1])}</option>`).join("")}</select></td><td><select id="s${i}"><option value="false" ${!r.submitted?"selected":""}>No</option><option value="true" ${r.submitted?"selected":""}>Yes</option></select></td><td><button data-save="${i}">Save</button></td></tr>`}).join("");
  const avg=scores.length?scores.reduce((a,b)=>a+b,0)/scores.length:null;
  $("average").textContent=avg===null?"—":avg.toFixed(2);$("done").textContent=`${scores.length} / 20`;
@@ -99,7 +106,7 @@ async function saveRecord(i,records){
 }
 function renderAdmin(){
  stopStudents=onSnapshot(collection(db,"users"),snap=>{
- allProfiles=snap.docs.map(d=>({uid:d.id,...d.data()})).filter(p=>p.role==="student");
+ allProfiles=snap.docs.map(d=>({uid:d.id,...d.data()}))   .filter(p=>p.role==="student" || p.admissionNo==="1566");
  let entries=0,submitted=0;
  $("adminRows").innerHTML=allProfiles.sort((a,b)=>a.rollNo-b.rollNo).map(p=>{
  const rs=Object.values(p.records||{}),valid=rs.filter(r=>r.marks!==null&&r.marks!==undefined&&r.marks!=="");
