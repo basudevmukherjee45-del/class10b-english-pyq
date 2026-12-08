@@ -11,9 +11,10 @@ main{max-width:1100px;margin:24px auto;padding:0 16px}.panel{background:white;bo
 .login{max-width:420px;margin:50px auto}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:180px}
 input,select,button{font:inherit;padding:11px;border:1px solid #cbd5e1;border-radius:8px}button{background:#1d4ed8;color:white;border:0;cursor:pointer;font-weight:600}button.secondary{background:#e8eef8;color:#172d4c}button.danger{background:#b42318}
 small,.muted{color:#64748b}.hidden{display:none!important}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.stat{background:#f3f6fb;border-radius:10px;padding:14px}.stat b{display:block;font-size:25px;margin-top:4px}
-table{width:100%;border-collapse:collapse;min-width:700px}th,td{padding:10px;border-bottom:1px solid #e2e8f0;text-align:left}th{background:#f8fafc}
+table{width:100%;border-collapse:collapse;min-width:700px}th,td{padding:10px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align:middle}th{background:#f8fafc}
 .scroll{overflow:auto}.notice{padding:10px;background:#fff7df;border-radius:8px;color:#744d00}.ok{color:#087443}.bad{color:#b42318}
-@media(max-width:600px){.top h1{font-size:20px}.panel{padding:14px}}
+.student-row{cursor:pointer}.student-row:hover{background:#f4f7fc}.detail-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+@media(max-width:600px){.top h1{font-size:20px}.panel{padding:14px}input,select,button{max-width:100%}}
 </style>
 </head>
 <body>
@@ -28,13 +29,21 @@ table{width:100%;border-collapse:collapse;min-width:700px}th,td{padding:10px;bor
 <section id="app" class="hidden">
 <div class="panel row" style="justify-content:space-between"><div><h2 id="welcome" style="margin:0"></h2><span id="role" class="muted"></span></div><div class="row"><button class="secondary" id="changeBtn">Change password</button><button id="logout">Log out</button></div></div>
 <div id="studentView" class="hidden">
-<div class="panel"><h3>My progress</h3><div class="stats"><div class="stat">PYQ average<b id="average">—</b><small>out of 80</small></div><div class="stat">PYQs with marks<b id="done">0 / 20</b></div><div class="stat">Copies checked<b id="checkedCount">0</b></div></div></div>
+<div class="panel"><h3>My progress</h3><div class="stats">
+<div class="stat">Overall average<b id="average">—</b><small>out of 80 · includes punishments</small></div>
+<div class="stat">Assignments with marks<b id="done">0 / 22</b></div>
+<div class="stat">Copies checked by me<b id="checkedCount">0</b><small>PYQ + punishment</small></div>
+<div class="stat">My submitted copies<b id="mySubmitted">0</b></div>
+</div></div>
 <div class="panel"><h3>Enter marks and copy details</h3><p class="muted">Enter marks out of 80. Select the classmate who checked your copy and update submission status.</p>
 <div class="scroll"><table><thead><tr><th>Assignment</th><th>Marks / 80</th><th>Checked by</th><th>Submitted?</th><th>Save</th></tr></thead><tbody id="myRows"></tbody></table></div></div>
 </div>
 <div id="adminView" class="hidden">
-<div class="panel"><h3>Class overview</h3><div class="stats"><div class="stat">Students<b>44</b></div><div class="stat">PYQ entries<b id="adminEntries">0</b></div><div class="stat">Submitted copies<b id="adminSubmitted">0</b></div></div></div>
-<div class="panel"><h3>All students</h3><div class="scroll"><table><thead><tr><th>Roll</th><th>Name</th><th>Admission No.</th><th>PYQ average / 80</th><th>Marks entered</th><th>Submitted</th><th>Copies checked</th></tr></thead><tbody id="adminRows"></tbody></table></div></div>
+<div class="panel"><h3>Class overview</h3><div class="stats">
+<div class="stat">Students<b id="studentTotal">44</b></div><div class="stat">Marks entered<b id="adminEntries">0</b></div><div class="stat">Submitted copies<b id="adminSubmitted">0</b></div>
+</div></div>
+<div class="panel"><h3>All students</h3><p class="muted">Select a student to open their individual paper results.</p><div class="scroll"><table><thead><tr><th>Roll</th><th>Name</th><th>Admission No.</th><th>Overall average / 80</th><th>Marks entered</th><th>Submitted</th><th>Copies checked</th></tr></thead><tbody id="adminRows"></tbody></table></div></div>
+<div id="studentDetail" class="panel hidden"><div class="detail-head"><div><h3 id="detailName" style="margin:0"></h3><p id="detailMeta" class="muted"></p></div><button class="secondary" id="closeDetail">Close</button></div><div class="stats" style="margin:14px 0"><div class="stat">Overall average<b id="detailAverage">—</b></div><div class="stat">Marks entered<b id="detailDone">0 / 22</b></div><div class="stat">Copies checked<b id="detailChecked">0</b></div></div><div class="scroll"><table><thead><tr><th>Paper</th><th>Marks / 80</th><th>Checked by</th><th>Submitted</th></tr></thead><tbody id="detailRows"></tbody></table></div></div>
 <div class="panel"><h3>Live activity</h3><div id="activity" class="muted">Waiting for activity…</div></div>
 </div>
 </section>
@@ -48,7 +57,7 @@ import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut,updatePass
 import {getFirestore,doc,getDoc,setDoc,collection,onSnapshot,serverTimestamp,query,orderBy,limit} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const firebaseConfig = {
- apiKey:"AIzaSyAedJ2vqsM1ksUAUbrCaR4vP8NSBVq-mvA",
+ apiKey:"AIzaSyAedJ2vqsM1ksUAUbrCaR4vP8NSBVq-mA",
  authDomain:"class10b-english-pyq.firebaseapp.com",
  projectId:"class10b-english-pyq",
  storageBucket:"class10b-english-pyq.firebasestorage.app",
@@ -56,69 +65,98 @@ const firebaseConfig = {
  appId:"1:710667205389:web:597002021e093f68df4e44"
 };
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
-const students=[[1, "ADARSH KUMAR PANDEY", "1361"], [2, "ADITYA KUMAR", "1496"], [3, "ADITYA KUMAR SINGH", "1252"], [4, "AKASH KUMAR PANDEY", "1024"], [5, "ANJALI KUMARI", "805"], [6, "ANJANI KUMARI", "2011"], [7, "ARPIT RAJ", "730"], [8, "AZAQUA YASEEN", "604"], [9, "ARYAN MISHRA", "1360"], [10, "BASUDEV MUKHARJEE", "1566"], [11, "DIKSHANT", "1210"], [12, "DRISHTI SHARMA", "612"], [13, "HARIOM KUMAR SINHA", "934"], [14, "HIMANSHU RAJ", "2176"], [15, "JANVI SONI", "1274"], [16, "JANVI ARYAN", "1303"], [17, "JAYANT RAJ SINGH", "1310"], [18, "KAVYA KUMARI", "1672"], [19, "MADHUKAR KUMAR", "2138"], [20, "MONALISA KUMARI", "2099"], [21, "MEGHA", "1533"], [22, "NUMAN ANSHARI", "2086"], [23, "PRACHI", "1005"], [24, "PRASHIDHAM PRAKASH", "2125"], [25, "PRASANT KUMAR", "1340"], [26, "RAJ GUPTA", "1849"], [27, "RICHA BHARTI", "1458"], [28, "ROUSHNI KUMARI", "1515"], [29, "SAKSHAM BHARTI", "1974"], [30, "SAKSHAM KUMAR", "1481"], [31, "SHITAL KUMARI", "1309"], [32, "SHIVANAND SINGH", "1996"], [33, "SIYA GUPTA", "1240"], [34, "SHIVAM KUMAR PANDEY", "1524"], [35, "SHREYA SINGH", "2070"], [36, "SHOIB ANSHARI", "1305"], [37, "SRISHTI KUMARI", "1563"], [38, "SHUBHAM SHANSKAR", "1598"], [39, "Vansh Raj", "1558"], [40, "HIMANSHU KUMAR", "2223"], [41, "HIMANSHU KUMAR MISHRA", "1780"], [42, "SHREYA GAUTAM", "1486"], [43, "TANUSHRIYA TANISO", "1553"], [44, "AYUSH KUMAR", "1740"]];
+const students=[[1,"ADARSH KUMAR PANDEY","1361"],[2,"ADITYA KUMAR","1496"],[3,"ADITYA KUMAR SINGH","1252"],[4,"AKASH KUMAR PANDEY","1024"],[5,"ANJALI KUMARI","805"],[6,"ANJANI KUMARI","2011"],[7,"ARPIT RAJ","730"],[8,"AZAQUA YASEEN","604"],[9,"ARYAN MISHRA","1360"],[10,"BASUDEV MUKHARJEE","1566"],[11,"DIKSHANT","1210"],[12,"DRISHTI SHARMA","612"],[13,"HARIOM KUMAR SINHA","934"],[14,"HIMANSHU RAJ","2176"],[15,"JANVI SONI","1274"],[16,"JANVI ARYAN","1303"],[17,"JAYANT RAJ SINGH","1310"],[18,"KAVYA KUMARI","1672"],[19,"MADHUKAR KUMAR","2138"],[20,"MONALISA KUMARI","2099"],[21,"MEGHA","1533"],[22,"NUMAN ANSHARI","2086"],[23,"PRACHI","1005"],[24,"PRASHIDHAM PRAKASH","2125"],[25,"PRASANT KUMAR","1340"],[26,"RAJ GUPTA","1849"],[27,"RICHA BHARTI","1458"],[28,"ROUSHNI KUMARI","1515"],[29,"SAKSHAM BHARTI","1974"],[30,"SAKSHAM KUMAR","1481"],[31,"SHITAL KUMARI","1309"],[32,"SHIVANAND SINGH","1996"],[33,"SIYA GUPTA","1240"],[34,"SHIVAM KUMAR PANDEY","1524"],[35,"SHREYA SINGH","2070"],[36,"SHOIB ANSHARI","1305"],[37,"SRISHTI KUMARI","1563"],[38,"SHUBHAM SHANSKAR","1598"],[39,"Vansh Raj","1558"],[40,"HIMANSHU KUMAR","2223"],[41,"HIMANSHU KUMAR MISHRA","1780"],[42,"SHREYA GAUTAM","1486"],[43,"TANUSHRIYA TANISO","1553"],[44,"AYUSH KUMAR","1740"]];
 const assignments=["PYQ 1","PYQ 2","Punishment 1","Punishment 2",...Array.from({length:18},(_,i)=>`PYQ ${i+3}`)];
-const $=id=>document.getElementById(id); let profile=null,stopStudents=null,stopActivity=null,allProfiles=[];
+const $=id=>document.getElementById(id);
+let profile=null,stopStudents=null,stopActivity=null,allProfiles=[];
 const emailFor=u=>`${String(u).trim().toLowerCase()}@class10b.local`;
 function show(id,on=true){$(id).classList.toggle("hidden",!on)}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function validMarks(r){return r&&r.marks!==null&&r.marks!==undefined&&r.marks!==""&&Number.isFinite(Number(r.marks))&&Number(r.marks)>=0&&Number(r.marks)<=80}
+function averageFor(records){const vals=assignments.map((_,i)=>records?.[String(i)]).filter(validMarks).map(r=>Number(r.marks));return vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null}
+function checkedByStudent(roll){return allProfiles.reduce((total,p)=>total+Object.values(p.records||{}).filter(r=>Number(r.checkedBy)===Number(roll)).length,0)}
+function submittedCount(records){return Object.values(records||{}).filter(r=>r.submitted===true).length}
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginMsg").textContent="Signing in…";try{await signInWithEmailAndPassword(auth,emailFor($("username").value),$("password").value);$("loginMsg").textContent=""}catch(err){$("loginMsg").textContent="Login failed. Check username and password."}});
 $("logout").onclick=()=>signOut(auth);
 $("changeBtn").onclick=()=>show("passwordPanel");
 $("cancelPassword").onclick=()=>show("passwordPanel",false);
-$("passwordForm").onsubmit=async e=>{e.preventDefault();try{await updatePassword(auth.currentUser,$("newPassword").value);$("passwordMsg").textContent="Password changed."; $("passwordMsg").className="ok";$("newPassword").value=""}catch(err){$("passwordMsg").textContent="Please sign in again, then retry."; $("passwordMsg").className="bad"}};
+$("closeDetail").onclick=()=>show("studentDetail",false);
+$("passwordForm").onsubmit=async e=>{e.preventDefault();try{await updatePassword(auth.currentUser,$("newPassword").value);$("passwordMsg").textContent="Password changed.";$("passwordMsg").className="ok";$("newPassword").value=""}catch(err){$("passwordMsg").textContent="Please sign in again, then retry.";$("passwordMsg").className="bad"}};
 onAuthStateChanged(auth,async user=>{
- if(stopStudents)stopStudents();if(stopActivity)stopActivity();
+ if(stopStudents){stopStudents();stopStudents=null}if(stopActivity){stopActivity();stopActivity=null}
+ allProfiles=[];profile=null;show("studentDetail",false);
  if(!user){show("login");show("app",false);show("passwordPanel",false);return}
  show("login",false);show("app");show("passwordPanel",false);
- const p=await getDoc(doc(db,"users",user.uid));
- if(!p.exists()){await signOut(auth);$("loginMsg").textContent="This account has not been provisioned yet.";show("login");return}
- profile={uid:user.uid,...p.data()};$("welcome").textContent=`${profile.name} · Roll ${profile.rollNo??"Admin"}`;$("role").textContent=profile.role==="admin"?"Administrator":"Student";
-const hasStudentAccess =
-  profile.role === "student" || profile.admissionNo === "1566";
-
-show("studentView", hasStudentAccess);
-show("adminView", profile.role === "admin");
-
-if (hasStudentAccess) renderStudent();
-if (profile.role === "admin") renderAdmin();
- if(profile.role==="student")renderStudent();
- if(profile.role==="admin")renderAdmin();
+ try{
+  const p=await getDoc(doc(db,"users",user.uid));
+  if(!p.exists()){await signOut(auth);$("loginMsg").textContent="This account has not been provisioned yet.";show("login");return}
+  profile={uid:user.uid,...p.data()};
+  $("welcome").textContent=`${profile.name} · Roll ${profile.rollNo??"Admin"}`;
+  $("role").textContent=profile.role==="admin"?"Administrator":"Student";
+  const hasStudentAccess=profile.role==="student"||profile.admissionNo==="1566";
+  show("studentView",hasStudentAccess);show("adminView",profile.role==="admin");
+  if(hasStudentAccess)renderStudent();
+  if(profile.role==="admin")renderAdmin();
+ }catch(err){console.error(err);$("loginMsg").textContent="Could not load your profile. Please retry."}
 });
 function renderStudent(){
- const ref=doc(db,"users",profile.uid);
- stopStudents=onSnapshot(ref,snap=>{const data=snap.data()||{},records=data.records||{};let scores=[];
- $("myRows").innerHTML=assignments.map((a,i)=>{const r=records[String(i)]||{};if((i===0 || i===1 || i>=4) &&    r.marks!==null && r.marks!==undefined && r.marks!=="" &&    Number.isFinite(Number(r.marks))) {   scores.push(Number(r.marks)); }
- return `<tr><td>${a}</td><td><input type="number" min="0" max="80" step="1" id="m${i}" value="${r.marks??""}" style="width:90px"></td><td><select id="c${i}"><option value="">Not selected</option>${students.map(s=>`<option value="${s[0]}" ${Number(r.checkedBy)===s[0]?"selected":""}>${s[0]} · ${esc(s[1])}</option>`).join("")}</select></td><td><select id="s${i}"><option value="false" ${!r.submitted?"selected":""}>No</option><option value="true" ${r.submitted?"selected":""}>Yes</option></select></td><td><button data-save="${i}">Save</button></td></tr>`}).join("");
- const avg=scores.length?scores.reduce((a,b)=>a+b,0)/scores.length:null;
- $("average").textContent=avg===null?"—":avg.toFixed(2);$("done").textContent=`${scores.length} / 20`;
- $("myRows").querySelectorAll("[data-save]").forEach(b=>b.onclick=()=>saveRecord(Number(b.dataset.save),records));
- $("checkedCount").textContent=allProfiles.reduce((n,p)=>n+Object.values(p.records||{}).filter(r=>Number(r.checkedBy)===profile.rollNo).length,0);
+ const ownRef=doc(db,"users",profile.uid);
+ stopStudents=onSnapshot(collection(db,"users"),snap=>{
+  allProfiles=snap.docs.map(d=>({uid:d.id,...d.data()})).filter(p=>p.role==="student"||p.admissionNo==="1566");
+  const own=allProfiles.find(p=>p.uid===profile.uid)||profile;
+  const records=own.records||{},avg=averageFor(records);
+  $("average").textContent=avg===null?"—":avg.toFixed(2);
+  $("done").textContent=`${assignments.filter((_,i)=>validMarks(records[String(i)])).length} / 22`;
+  $("checkedCount").textContent=checkedByStudent(profile.rollNo);
+  $("mySubmitted").textContent=submittedCount(records);
+  $("myRows").innerHTML=assignments.map((a,i)=>{
+   const r=records[String(i)]||{};
+   return `<tr><td>${a}</td><td><input type="number" min="0" max="80" step="1" id="m${i}" value="${r.marks??""}" style="width:90px"></td><td><select id="c${i}"><option value="">Not selected</option>${students.map(s=>`<option value="${s[0]}" ${Number(r.checkedBy)===s[0]?"selected":""}>${s[0]} · ${esc(s[1])}</option>`).join("")}</select></td><td><select id="s${i}"><option value="false" ${!r.submitted?"selected":""}>No</option><option value="true" ${r.submitted?"selected":""}>Yes</option></select></td><td><button data-save="${i}">Save</button></td></tr>`;
+  }).join("");
+  $("myRows").querySelectorAll("[data-save]").forEach(b=>b.onclick=()=>saveRecord(Number(b.dataset.save),records));
  });
 }
 async function saveRecord(i,records){
  const marks=$("m"+i).value,checker=$("c"+i).value,submitted=$("s"+i).value==="true";
  if(marks!==""&&(!Number.isFinite(Number(marks))||Number(marks)<0||Number(marks)>80)){alert("Marks must be between 0 and 80.");return}
  const old=records[String(i)]||{};
- const next={...records,[String(i)]:{marks:marks===""?null:Number(marks),checkedBy:checker?Number(checker):null,submitted,updatedAt:new Date().toISOString()}};
- await setDoc(doc(db,"users",profile.uid),{records:next},{merge:true});
- await setDoc(doc(collection(db,"activity")),{uid:profile.uid,studentName:profile.name,rollNo:profile.rollNo,assignment:assignments[i],oldMarks:old.marks??null,newMarks:marks===""?null:Number(marks),submitted,checkedBy:checker?Number(checker):null,at:serverTimestamp()});
+ const next={...records,[String(i)]:{...old,marks:marks===""?null:Number(marks),checkedBy:checker?Number(checker):null,submitted,updatedAt:new Date().toISOString()}};
+ try{
+  await setDoc(doc(db,"users",profile.uid),{records:next},{merge:true});
+  await setDoc(doc(collection(db,"activity")),{uid:profile.uid,studentName:profile.name,rollNo:profile.rollNo,assignment:assignments[i],oldMarks:old.marks??null,newMarks:marks===""?null:Number(marks),submitted,checkedBy:checker?Number(checker):null,at:serverTimestamp()});
+ }catch(err){console.error(err);alert("Could not save. Check your internet connection and Firestore rules.")}
 }
 function renderAdmin(){
  stopStudents=onSnapshot(collection(db,"users"),snap=>{
- allProfiles=snap.docs.map(d=>({uid:d.id,...d.data()}))   .filter(p=>p.role==="student" || p.admissionNo==="1566");
- let entries=0,submitted=0;
- $("adminRows").innerHTML=allProfiles.sort((a,b)=>a.rollNo-b.rollNo).map(p=>{
- const rs=Object.values(p.records||{}),valid=rs.filter(r=>r.marks!==null&&r.marks!==undefined&&r.marks!=="");
- entries+=valid.length;submitted+=rs.filter(r=>r.submitted).length;
- const avg=valid.filter(r=>Number.isFinite(Number(r.marks))).length?valid.reduce((n,r)=>n+(Number(r.marks)||0),0)/valid.length:null;
- return `<tr><td>${p.rollNo}</td><td>${esc(p.name)}</td><td>${esc(p.admissionNo)}</td><td>${avg===null?"—":avg.toFixed(2)}</td><td>${valid.length}</td><td>${rs.filter(r=>r.submitted).length}</td><td>${rs.filter(r=>r.checkedBy).length}</td></tr>`
- }).join("");
- $("adminEntries").textContent=entries;$("adminSubmitted").textContent=submitted;
+  allProfiles=snap.docs.map(d=>({uid:d.id,...d.data()})).filter(p=>p.role==="student"||p.admissionNo==="1566");
+  allProfiles.sort((a,b)=>Number(a.rollNo)-Number(b.rollNo));
+  let entries=0,submitted=0;
+  $("adminRows").innerHTML=allProfiles.map(p=>{
+   const records=p.records||{},valid=assignments.filter((_,i)=>validMarks(records[String(i)])).length;
+   entries+=valid;submitted+=submittedCount(records);
+   const avg=averageFor(records),checked=checkedByStudent(p.rollNo);
+   return `<tr class="student-row" data-uid="${esc(p.uid)}"><td>${esc(p.rollNo)}</td><td>${esc(p.name)}</td><td>${esc(p.admissionNo)}</td><td>${avg===null?"—":avg.toFixed(2)}</td><td>${valid} / 22</td><td>${submittedCount(records)}</td><td>${checked}</td></tr>`;
+  }).join("");
+  $("studentTotal").textContent=allProfiles.length;$("adminEntries").textContent=entries;$("adminSubmitted").textContent=submitted;
+  $("adminRows").querySelectorAll("[data-uid]").forEach(row=>row.onclick=()=>openStudentDetail(row.dataset.uid));
  });
  stopActivity=onSnapshot(query(collection(db,"activity"),orderBy("at","desc"),limit(30)),snap=>{
- $("activity").innerHTML=snap.docs.map(d=>{const a=d.data();return `<p><b>${esc(a.studentName)}</b> (Roll ${a.rollNo}) edited <b>${esc(a.assignment)}</b> · ${a.newMarks??"No marks"} / 80 · ${a.submitted?"Submitted":"Not submitted"} <small>${a.at?.toDate?a.at.toDate().toLocaleString():"just now"}</small></p>`}).join("")||"No edits yet.";
+  $("activity").innerHTML=snap.docs.map(d=>{const a=d.data();return `<p><b>${esc(a.studentName)}</b> (Roll ${esc(a.rollNo)}) updated <b>${esc(a.assignment)}</b> · ${a.newMarks??"No marks"} / 80 · ${a.submitted?"Submitted":"Not submitted"} <small>${a.at?.toDate?a.at.toDate().toLocaleString():"just now"}</small></p>`}).join("")||"No edits yet.";
  });
+}
+function openStudentDetail(uid){
+ const p=allProfiles.find(x=>x.uid===uid);if(!p)return;
+ const records=p.records||{},avg=averageFor(records);
+ $("detailName").textContent=p.name;
+ $("detailMeta").textContent=`Roll ${p.rollNo} · Admission No. ${p.admissionNo}`;
+ $("detailAverage").textContent=avg===null?"—":avg.toFixed(2);
+ $("detailDone").textContent=`${assignments.filter((_,i)=>validMarks(records[String(i)])).length} / 22`;
+ $("detailChecked").textContent=checkedByStudent(p.rollNo);
+ $("detailRows").innerHTML=assignments.map((a,i)=>{
+  const r=records[String(i)]||{},checker=students.find(s=>s[0]===Number(r.checkedBy));
+  return `<tr><td>${a}</td><td>${validMarks(r)?Number(r.marks):"—"}</td><td>${checker?`${checker[0]} · ${esc(checker[1])}`:"—"}</td><td>${r.submitted?"Yes":"No"}</td></tr>`;
+ }).join("");
+ show("studentDetail");$("studentDetail").scrollIntoView({behavior:"smooth",block:"start"});
 }
 </script>
 </body></html>
