@@ -57,12 +57,12 @@ import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut,updatePass
 import {getFirestore,doc,getDoc,setDoc,collection,onSnapshot,serverTimestamp,query,orderBy,limit} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const firebaseConfig = {
- apiKey:"AIzaSyAedJ2vqsM1ksUAUbrCaR4vP8NSBVq-mA",
- authDomain:"class10b-english-pyq.firebaseapp.com",
- projectId:"class10b-english-pyq",
- storageBucket:"class10b-english-pyq.firebasestorage.app",
- messagingSenderId:"710667205389",
- appId:"1:710667205389:web:597002021e093f68df4e44"
+  apiKey: "AIzaSyAedJ2vqsM1ksUAUbrCaR4vP8NSBVq-mvA",
+  authDomain: "class10b-english-pyq.firebaseapp.com",
+  projectId: "class10b-english-pyq",
+  storageBucket: "class10b-english-pyq.firebasestorage.app",
+  messagingSenderId: "710667205389",
+  appId: "1:710667205389:web:597002021e093f68df4e44"
 };
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const students=[[1,"ADARSH KUMAR PANDEY","1361"],[2,"ADITYA KUMAR","1496"],[3,"ADITYA KUMAR SINGH","1252"],[4,"AKASH KUMAR PANDEY","1024"],[5,"ANJALI KUMARI","805"],[6,"ANJANI KUMARI","2011"],[7,"ARPIT RAJ","730"],[8,"AZAQUA YASEEN","604"],[9,"ARYAN MISHRA","1360"],[10,"BASUDEV MUKHARJEE","1566"],[11,"DIKSHANT","1210"],[12,"DRISHTI SHARMA","612"],[13,"HARIOM KUMAR SINHA","934"],[14,"HIMANSHU RAJ","2176"],[15,"JANVI SONI","1274"],[16,"JANVI ARYAN","1303"],[17,"JAYANT RAJ SINGH","1310"],[18,"KAVYA KUMARI","1672"],[19,"MADHUKAR KUMAR","2138"],[20,"MONALISA KUMARI","2099"],[21,"MEGHA","1533"],[22,"NUMAN ANSHARI","2086"],[23,"PRACHI","1005"],[24,"PRASHIDHAM PRAKASH","2125"],[25,"PRASANT KUMAR","1340"],[26,"RAJ GUPTA","1849"],[27,"RICHA BHARTI","1458"],[28,"ROUSHNI KUMARI","1515"],[29,"SAKSHAM BHARTI","1974"],[30,"SAKSHAM KUMAR","1481"],[31,"SHITAL KUMARI","1309"],[32,"SHIVANAND SINGH","1996"],[33,"SIYA GUPTA","1240"],[34,"SHIVAM KUMAR PANDEY","1524"],[35,"SHREYA SINGH","2070"],[36,"SHOIB ANSHARI","1305"],[37,"SRISHTI KUMARI","1563"],[38,"SHUBHAM SHANSKAR","1598"],[39,"Vansh Raj","1558"],[40,"HIMANSHU KUMAR","2223"],[41,"HIMANSHU KUMAR MISHRA","1780"],[42,"SHREYA GAUTAM","1486"],[43,"TANUSHRIYA TANISO","1553"],[44,"AYUSH KUMAR","1740"]];
