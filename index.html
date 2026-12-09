@@ -48,12 +48,15 @@ table{width:100%;border-collapse:collapse;min-width:700px}th,td{padding:10px;bor
 </div>
 </section>
 <section id="passwordPanel" class="panel hidden">
-<h3>Change password</h3><form id="passwordForm" class="row"><div class="field"><label>New password</label><input id="newPassword" type="password" minlength="6" required></div><button>Update password</button><button type="button" class="secondary" id="cancelPassword">Cancel</button></form><p id="passwordMsg"></p>
+<h3>Change password</h3><form id="passwordForm" class="row"><div class="field">
+<label>Current password</label>
+<input id="currentPassword" type="password" required>
+</div><div class="field"><label>New password</label><input id="newPassword" type="password" minlength="6" required></div><button>Update password</button><button type="button" class="secondary" id="cancelPassword">Cancel</button></form><p id="passwordMsg"></p>
 </section>
 </main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut,updatePassword} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut,updatePassword,EmailAuthProvider,reauthenticateWithCredential} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import {getFirestore,doc,getDoc,setDoc,collection,onSnapshot,serverTimestamp,query,orderBy,limit} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -81,7 +84,48 @@ $("logout").onclick=()=>signOut(auth);
 $("changeBtn").onclick=()=>show("passwordPanel");
 $("cancelPassword").onclick=()=>show("passwordPanel",false);
 $("closeDetail").onclick=()=>show("studentDetail",false);
-$("passwordForm").onsubmit=async e=>{e.preventDefault();try{await updatePassword(auth.currentUser,$("newPassword").value);$("passwordMsg").textContent="Password changed.";$("passwordMsg").className="ok";$("newPassword").value=""}catch(err){$("passwordMsg").textContent="Please sign in again, then retry.";$("passwordMsg").className="bad"}};
+$("passwordForm").onsubmit=async e=>{
+ e.preventDefault();
+
+ const user=auth.currentUser;
+ const current=$("currentPassword").value;
+ const next=$("newPassword").value;
+
+ if(!user){
+  $("passwordMsg").textContent="Please login again.";
+  return;
+ }
+
+ if(next.length<6){
+  $("passwordMsg").textContent="Password must be at least 6 characters.";
+  return;
+ }
+
+ try{
+  const credential=EmailAuthProvider.credential(user.email,current);
+
+  await reauthenticateWithCredential(user,credential);
+  await updatePassword(user,next);
+
+  $("passwordMsg").textContent="Password changed successfully!";
+  $("passwordMsg").className="ok";
+
+  $("currentPassword").value="";
+  $("newPassword").value="";
+
+ }catch(err){
+  console.error(err);
+  $("passwordMsg").textContent=
+   err.code==="auth/wrong-password" ||
+   err.code==="auth/invalid-credential"
+   ? "Current password is incorrect."
+   : err.code==="auth/weak-password"
+   ? "Choose a stronger password."
+   : "Error: "+err.message;
+
+  $("passwordMsg").className="bad";
+ }
+};async e=>{e.preventDefault();try{await updatePassword(auth.currentUser,$("newPassword").value);$("passwordMsg").textContent="Password changed.";$("passwordMsg").className="ok";$("newPassword").value=""}catch(err){$("passwordMsg").textContent="Please sign in again, then retry.";$("passwordMsg").className="bad"}};
 onAuthStateChanged(auth,async user=>{
  if(stopStudents){stopStudents();stopStudents=null}if(stopActivity){stopActivity();stopActivity=null}
  allProfiles=[];profile=null;show("studentDetail",false);
