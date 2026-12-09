@@ -76,8 +76,7 @@ function validMarks(r){return r&&r.marks!==null&&r.marks!==undefined&&r.marks!==
 function averageFor(records){const vals=assignments.map((_,i)=>records?.[String(i)]).filter(validMarks).map(r=>Number(r.marks));return vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null}
 function checkedByStudent(roll){return allProfiles.reduce((total,p)=>total+Object.values(p.records||{}).filter(r=>Number(r.checkedBy)===Number(roll)).length,0)}
 function submittedCount(records){return Object.values(records||{}).filter(r=>r.submitted===true).length}
-$("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginMsg").textContent="Signing in…";try{await signInWithEmailAndPassword(auth,emailFor($("username").value),$("password").value);$("loginMsg").textContent=""}catch(err){$("loginMsg").textContent = `${err.code}: ${err.message}`;
-console.error("Firebase login error:", err);}});
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginMsg").textContent="Signing in…";try{await signInWithEmailAndPassword(auth,emailFor($("username").value),$("password").value);$("loginMsg").textContent=""}catch(err){$("loginMsg").textContent="Login failed. Check username and password.";}});
 $("logout").onclick=()=>signOut(auth);
 $("changeBtn").onclick=()=>show("passwordPanel");
 $("cancelPassword").onclick=()=>show("passwordPanel",false);
