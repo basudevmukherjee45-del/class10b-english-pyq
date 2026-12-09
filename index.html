@@ -81,7 +81,11 @@ function checkedByStudent(roll){return allProfiles.reduce((total,p)=>total+Objec
 function submittedCount(records){return Object.values(records||{}).filter(r=>r.submitted===true).length}
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginMsg").textContent="Signing in…";try{await signInWithEmailAndPassword(auth,emailFor($("username").value),$("password").value);$("loginMsg").textContent=""}catch(err){$("loginMsg").textContent="Login failed. Check username and password.";}});
 $("logout").onclick=()=>signOut(auth);
-$("changeBtn").onclick=()=>show("passwordPanel");
+$("changeBtn").onclick=()=>{
+ show("passwordPanel");
+ $("passwordPanel").scrollIntoView({behavior:"smooth",block:"center"});
+ $("currentPassword").focus();
+};
 $("cancelPassword").onclick=()=>show("passwordPanel",false);
 $("closeDetail").onclick=()=>show("studentDetail",false);
 $("passwordForm").onsubmit=async e=>{
